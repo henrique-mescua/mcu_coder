@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a problem in the editor, the simulation or the generated C / A2L.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. A small model that shows the problem is the most useful thing you can attach.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Error message, wrong value, wrong code, crash, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the attached model
+        2. Open subsystem ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Model
+      description: Attach the .mcu.json file (zip it if GitHub refuses the extension), or the smallest part of it that shows the problem.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Editor (diagram, blocks, calibrations)
+        - Type checking / error messages
+        - Simulation
+        - Generated C code
+        - Generated A2L
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mcu_coder version
+      description: Commit or download date of mcu_coder.html.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: e.g. Chrome 140 on Windows 11
+    validations:
+      required: true

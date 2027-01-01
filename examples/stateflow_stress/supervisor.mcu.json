@@ -1,0 +1,2708 @@
+{
+ "format": "mcu-coder",
+ "version": 1,
+ "root": {
+  "blocks": [
+   {
+    "id": "f",
+    "kind": "Task",
+    "name": "supervisor",
+    "x": 350,
+    "y": 0,
+    "params": {},
+    "diagram": {
+     "blocks": [
+      {
+       "id": "irpm",
+       "kind": "In",
+       "name": "rpm",
+       "x": 0,
+       "y": -150,
+       "params": {
+        "port": 1,
+        "type": "u16",
+        "dims": 1
+       }
+      },
+      {
+       "id": "itps",
+       "kind": "In",
+       "name": "tps",
+       "x": 0,
+       "y": 60,
+       "params": {
+        "port": 2,
+        "type": "fix(u16, 0.1)",
+        "dims": 1
+       }
+      },
+      {
+       "id": "itemp",
+       "kind": "In",
+       "name": "temp",
+       "x": 0,
+       "y": 130,
+       "params": {
+        "port": 3,
+        "type": "fix(s16, 1/4)",
+        "dims": 1
+       }
+      },
+      {
+       "id": "imap",
+       "kind": "In",
+       "name": "map",
+       "x": 0,
+       "y": 200,
+       "params": {
+        "port": 4,
+        "type": "f32",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ikey",
+       "kind": "In",
+       "name": "key",
+       "x": 0,
+       "y": 270,
+       "params": {
+        "port": 5,
+        "type": "bool",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ic0",
+       "kind": "In",
+       "name": "c0",
+       "x": 0,
+       "y": 350,
+       "params": {
+        "port": 6,
+        "type": "s8",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ic1",
+       "kind": "In",
+       "name": "c1",
+       "x": 0,
+       "y": 420,
+       "params": {
+        "port": 7,
+        "type": "s8",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ctl",
+       "kind": "Chart",
+       "name": "ctl",
+       "x": 300,
+       "y": 0,
+       "params": {
+        "saturate": "on",
+        "rounding": "nearest"
+       },
+       "chart": {
+        "data": [
+         {
+          "name": "rpm",
+          "scope": "input",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "tps",
+          "scope": "input",
+          "type": "fix(u16, 0.1)",
+          "init": "0"
+         },
+         {
+          "name": "temp",
+          "scope": "input",
+          "type": "fix(s16, 1/4)",
+          "init": "0"
+         },
+         {
+          "name": "map",
+          "scope": "input",
+          "type": "f32",
+          "init": "0"
+         },
+         {
+          "name": "key",
+          "scope": "input",
+          "type": "bool",
+          "init": "0"
+         },
+         {
+          "name": "mode",
+          "scope": "output",
+          "type": "u8",
+          "init": "7"
+         },
+         {
+          "name": "duty",
+          "scope": "output",
+          "type": "fix(u16, 0.01)",
+          "init": "1.5"
+         },
+         {
+          "name": "cnt",
+          "scope": "output",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "fl",
+          "scope": "output",
+          "type": "f32",
+          "init": "0.5"
+         },
+         {
+          "name": "acc",
+          "scope": "local",
+          "type": "s32",
+          "init": "0"
+         },
+         {
+          "name": "k",
+          "scope": "local",
+          "type": "u8",
+          "init": "0"
+         },
+         {
+          "name": "ft",
+          "scope": "local",
+          "type": "fix(s16, 1/4)",
+          "init": "-2.25"
+         },
+         {
+          "name": "crank",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "input",
+          "trigger": "rising"
+         },
+         {
+          "name": "stall",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "input",
+          "trigger": "falling"
+         },
+         {
+          "name": "tick10",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "local"
+         },
+         {
+          "name": "sync",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "local"
+         },
+         {
+          "name": "kick",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "output",
+          "trigger": "either"
+         },
+         {
+          "name": "log",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "output"
+         },
+         {
+          "name": "aux",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "output"
+         }
+        ],
+        "states": [
+         {
+          "id": "off",
+          "label": "Off\nen: mode = 0; duty = 0;\ndu: k++;\non crank: cnt = cnt + 1;",
+          "x": 40,
+          "y": 60,
+          "w": 240,
+          "h": 110
+         },
+         {
+          "id": "run",
+          "label": "Run\nen: mode = 1; send(sync);\nex: kick; mode = mode | 16;",
+          "x": 620,
+          "y": 40,
+          "w": 1440,
+          "h": 560,
+          "and": true
+         },
+         {
+          "id": "fuel",
+          "label": "Fuel\ndu: acc = acc + rpm / 4;",
+          "x": 640,
+          "y": 90,
+          "w": 760,
+          "h": 490
+         },
+         {
+          "id": "idle",
+          "label": "Idle\ndu: duty = tps * 0.5;",
+          "x": 660,
+          "y": 180,
+          "w": 190,
+          "h": 90
+         },
+         {
+          "id": "load",
+          "label": "Load\nen: duty = duty + 5.25; log;\nex: k = k + 2;",
+          "x": 980,
+          "y": 150,
+          "w": 400,
+          "h": 410
+         },
+         {
+          "id": "grp",
+          "label": "Grp",
+          "x": 1000,
+          "y": 240,
+          "w": 360,
+          "h": 260,
+          "box": true
+         },
+         {
+          "id": "l1",
+          "label": "L1\ndu: ft = temp - 2.5;",
+          "x": 1020,
+          "y": 280,
+          "w": 260,
+          "h": 80
+         },
+         {
+          "id": "l2",
+          "label": "L2\nen: send(sync, Mon); k = k * 3;\non tick10: ft = ft + 0.75;",
+          "x": 1020,
+          "y": 420,
+          "w": 260,
+          "h": 80
+         },
+         {
+          "id": "spark",
+          "label": "Spark",
+          "x": 1420,
+          "y": 90,
+          "w": 340,
+          "h": 490
+         },
+         {
+          "id": "adv",
+          "label": "Adv\nen: k = 0;\ndu: fl = fl * 0.5 + map;",
+          "x": 1440,
+          "y": 150,
+          "w": 300,
+          "h": 90
+         },
+         {
+          "id": "ret",
+          "label": "Ret\nen: aux; k = k + 1;",
+          "x": 1440,
+          "y": 420,
+          "w": 300,
+          "h": 90
+         },
+         {
+          "id": "mon",
+          "label": "Mon\ndu: fl = fl + 0.25;\non sync: acc = acc + rpm * 2;\non tick10: cnt++;",
+          "x": 1780,
+          "y": 90,
+          "w": 260,
+          "h": 160
+         },
+         {
+          "id": "fault",
+          "label": "Fault\nen: mode = 9; log;\nex: acc = 0;",
+          "x": 40,
+          "y": 700,
+          "w": 640,
+          "h": 260
+         },
+         {
+          "id": "f1",
+          "label": "F1\ndu: cnt = cnt + 3;",
+          "x": 80,
+          "y": 800,
+          "w": 190,
+          "h": 90
+         },
+         {
+          "id": "f2",
+          "label": "F2\nen: kick;\ndu: acc = acc - rpm;",
+          "x": 450,
+          "y": 800,
+          "w": 190,
+          "h": 90
+         }
+        ],
+        "junctions": [
+         {
+          "id": "hl",
+          "x": 1350,
+          "y": 540,
+          "history": true
+         },
+         {
+          "id": "j1",
+          "x": 440,
+          "y": 420
+         },
+         {
+          "id": "jf",
+          "x": 360,
+          "y": 925
+         },
+         {
+          "id": "j2",
+          "x": 440,
+          "y": 260
+         },
+         {
+          "id": "j3",
+          "x": 580,
+          "y": 260
+         }
+        ],
+        "trans": [
+         {
+          "id": "t1",
+          "src": "",
+          "dst": "off",
+          "label": "/acc = 1000;",
+          "order": 1
+         },
+         {
+          "id": "t2",
+          "src": "off",
+          "dst": "run",
+          "label": "crank[rpm > 400 && key]\n{acc = 0;}/send(tick10);",
+          "order": 1,
+          "a": [
+           1,
+           0.36
+          ],
+          "b": [
+           0,
+           0.11
+          ]
+         },
+         {
+          "id": "t3",
+          "src": "off",
+          "dst": "fault",
+          "label": "[temp > 120.5]",
+          "order": 2,
+          "a": [
+           0.86,
+           1
+          ],
+          "b": [
+           0.297,
+           0
+          ]
+         },
+         {
+          "id": "t4",
+          "src": "run",
+          "dst": "off",
+          "label": "stall | crank[rpm < 100]",
+          "order": 1,
+          "a": [
+           0,
+           0.18
+          ],
+          "b": [
+           1,
+           0.72
+          ],
+          "l": [
+           0,
+           28
+          ]
+         },
+         {
+          "id": "t5",
+          "src": "run",
+          "dst": "j1",
+          "label": "[!key]",
+          "order": 2,
+          "a": [
+           0,
+           0.68
+          ]
+         },
+         {
+          "id": "t6",
+          "src": "j1",
+          "dst": "fault",
+          "label": "[temp > 110.5]",
+          "order": 1,
+          "b": [
+           0.625,
+           0
+          ]
+         },
+         {
+          "id": "t7",
+          "src": "j1",
+          "dst": "j2",
+          "label": "[rpm == 0]{k = 50;}",
+          "order": 2
+         },
+         {
+          "id": "t8",
+          "src": "j2",
+          "dst": "off",
+          "label": "[k > 40]/mode = 3;",
+          "order": 1,
+          "b": [
+           1,
+           0.9
+          ],
+          "l": [
+           -30,
+           71
+          ]
+         },
+         {
+          "id": "t9",
+          "src": "j2",
+          "dst": "j3",
+          "label": "[acc > 100000]",
+          "order": 2,
+          "l": [
+           0,
+           -6
+          ]
+         },
+         {
+          "id": "t10",
+          "src": "fuel",
+          "dst": "idle",
+          "label": "crank[after(20, crank)]/cnt = 0;",
+          "order": 1,
+          "a": [
+           0,
+           0.6
+          ],
+          "b": [
+           0.5,
+           1
+          ]
+         },
+         {
+          "id": "t11",
+          "src": "fault",
+          "dst": "off",
+          "label": "[after(5, tick)]",
+          "order": 1,
+          "a": [
+           0.0625,
+           0
+          ],
+          "b": [
+           0.167,
+           1
+          ]
+         },
+         {
+          "id": "t12",
+          "src": "fault",
+          "dst": "fault",
+          "label": "[temporalCount(crank) > 3 && rpm > 6000]",
+          "order": 2,
+          "a": [
+           1,
+           0.35
+          ],
+          "b": [
+           1,
+           0.65
+          ]
+         },
+         {
+          "id": "t13",
+          "src": "fault",
+          "dst": "jf",
+          "label": "[k > 200]",
+          "order": 3,
+          "a": [
+           0.5,
+           1
+          ]
+         },
+         {
+          "id": "t14",
+          "src": "jf",
+          "dst": "f2",
+          "label": "[rpm > RPM_HI]",
+          "order": 1,
+          "b": [
+           0.3,
+           1
+          ]
+         },
+         {
+          "id": "t15",
+          "src": "jf",
+          "dst": "f1",
+          "label": "{k = 0;}",
+          "order": 2,
+          "b": [
+           0.7,
+           1
+          ]
+         },
+         {
+          "id": "t16",
+          "src": "",
+          "dst": "f1",
+          "label": "",
+          "order": 1
+         },
+         {
+          "id": "t17",
+          "src": "f1",
+          "dst": "f2",
+          "label": "crank",
+          "order": 1,
+          "a": [
+           1,
+           0.3
+          ],
+          "b": [
+           0,
+           0.3
+          ]
+         },
+         {
+          "id": "t18",
+          "src": "f2",
+          "dst": "f1",
+          "label": "stall[before(2, stall)]",
+          "order": 1,
+          "a": [
+           0,
+           0.75
+          ],
+          "b": [
+           1,
+           0.75
+          ]
+         },
+         {
+          "id": "t19",
+          "src": "",
+          "dst": "idle",
+          "label": "",
+          "order": 1
+         },
+         {
+          "id": "t20",
+          "src": "idle",
+          "dst": "load",
+          "label": "crank[tps > 20.5]",
+          "order": 1,
+          "a": [
+           1,
+           0.3
+          ],
+          "b": [
+           0,
+           0.139
+          ]
+         },
+         {
+          "id": "t21",
+          "src": "load",
+          "dst": "idle",
+          "label": "[tps < 10 || k > 250]",
+          "order": 1,
+          "a": [
+           0,
+           0.26
+          ],
+          "b": [
+           1,
+           0.85
+          ],
+          "l": [
+           -40,
+           30
+          ]
+         },
+         {
+          "id": "t22",
+          "src": "",
+          "dst": "l1",
+          "label": "",
+          "order": 1
+         },
+         {
+          "id": "t23",
+          "src": "l1",
+          "dst": "l2",
+          "label": "crank[after(2, crank)]",
+          "order": 1,
+          "a": [
+           0.15,
+           1
+          ],
+          "b": [
+           0.15,
+           0
+          ]
+         },
+         {
+          "id": "t24",
+          "src": "l2",
+          "dst": "l1",
+          "label": "tick10 | stall",
+          "order": 1,
+          "a": [
+           0.82,
+           0
+          ],
+          "b": [
+           0.82,
+           1
+          ]
+         },
+         {
+          "id": "t25",
+          "src": "",
+          "dst": "adv",
+          "label": "",
+          "order": 1
+         },
+         {
+          "id": "t26",
+          "src": "adv",
+          "dst": "ret",
+          "label": "[rpm > RPM_HI]{k = 0;}",
+          "order": 1,
+          "a": [
+           0.07,
+           1
+          ],
+          "b": [
+           0.07,
+           0
+          ],
+          "l": [
+           0,
+           -40
+          ]
+         },
+         {
+          "id": "t27",
+          "src": "ret",
+          "dst": "adv",
+          "label": "[rpm < 2500 || after(3, tick)]",
+          "order": 1,
+          "a": [
+           0.93,
+           0
+          ],
+          "b": [
+           0.93,
+           1
+          ],
+          "l": [
+           -233,
+           40
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "aux",
+       "kind": "Chart",
+       "name": "aux",
+       "x": 1420,
+       "y": 580,
+       "params": {
+        "saturate": "on",
+        "rounding": "nearest"
+       },
+       "chart": {
+        "data": [
+         {
+          "name": "x",
+          "scope": "input",
+          "type": "inherit",
+          "init": "0"
+         },
+         {
+          "name": "ya",
+          "scope": "output",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "nb",
+          "scope": "local",
+          "type": "u8",
+          "init": "0"
+         },
+         {
+          "name": "go",
+          "scope": "event",
+          "type": "",
+          "init": "0",
+          "event": "input",
+          "trigger": "function-call"
+         }
+        ],
+        "states": [
+         {
+          "id": "a1",
+          "label": "A1\nen: ya = x;\non go: nb++;",
+          "x": 40,
+          "y": 60,
+          "w": 220,
+          "h": 110
+         },
+         {
+          "id": "a2",
+          "label": "A2\nen: ya = ya + 100;",
+          "x": 520,
+          "y": 60,
+          "w": 220,
+          "h": 110
+         }
+        ],
+        "junctions": [
+         {
+          "id": "ja",
+          "x": 390,
+          "y": 380
+         }
+        ],
+        "trans": [
+         {
+          "id": "t28",
+          "src": "",
+          "dst": "a1",
+          "label": "",
+          "order": 1
+         },
+         {
+          "id": "t29",
+          "src": "a1",
+          "dst": "ja",
+          "label": "go[after(3, go)]",
+          "order": 1,
+          "a": [
+           0.8,
+           1
+          ],
+          "l": [
+           10,
+           -30
+          ]
+         },
+         {
+          "id": "t30",
+          "src": "ja",
+          "dst": "a2",
+          "label": "[nb > 4]",
+          "order": 1,
+          "b": [
+           0.3,
+           1
+          ],
+          "l": [
+           20,
+           0
+          ]
+         },
+         {
+          "id": "t31",
+          "src": "ja",
+          "dst": "a1",
+          "label": "/nb = 0;",
+          "order": 2,
+          "b": [
+           0.2,
+           1
+          ],
+          "l": [
+           -90,
+           30
+          ]
+         },
+         {
+          "id": "t32",
+          "src": "a2",
+          "dst": "a1",
+          "label": "go",
+          "order": 1,
+          "a": [
+           0,
+           0.45
+          ],
+          "b": [
+           1,
+           0.45
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "flw",
+       "kind": "Chart",
+       "name": "flw",
+       "x": 700,
+       "y": -440,
+       "params": {
+        "saturate": "on",
+        "rounding": "nearest"
+       },
+       "chart": {
+        "data": [
+         {
+          "name": "p",
+          "scope": "input",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "q",
+          "scope": "input",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "mx",
+          "scope": "output",
+          "type": "u16",
+          "init": "0"
+         },
+         {
+          "name": "cl",
+          "scope": "output",
+          "type": "u8",
+          "init": "0"
+         }
+        ],
+        "states": [],
+        "junctions": [
+         {
+          "id": "fa",
+          "x": 200,
+          "y": 60
+         },
+         {
+          "id": "fb",
+          "x": 200,
+          "y": 220
+         },
+         {
+          "id": "fc",
+          "x": 480,
+          "y": 220
+         },
+         {
+          "id": "fd",
+          "x": 200,
+          "y": 400
+         }
+        ],
+        "trans": [
+         {
+          "id": "t33",
+          "src": "",
+          "dst": "fa",
+          "label": "/cl = 0;",
+          "order": 1
+         },
+         {
+          "id": "t34",
+          "src": "fa",
+          "dst": "fb",
+          "label": "[p > q]{mx = p;}",
+          "order": 1,
+          "l": [
+           0,
+           30
+          ]
+         },
+         {
+          "id": "t35",
+          "src": "fa",
+          "dst": "fc",
+          "label": "{mx = q;}",
+          "order": 2,
+          "l": [
+           30,
+           -10
+          ]
+         },
+         {
+          "id": "t36",
+          "src": "fb",
+          "dst": "fd",
+          "label": "[mx > 5000]/cl = 2;",
+          "order": 1
+         },
+         {
+          "id": "t37",
+          "src": "fb",
+          "dst": "fc",
+          "label": "/cl = 1;",
+          "order": 2
+         }
+        ]
+       }
+      },
+      {
+       "id": "mx",
+       "kind": "Mux",
+       "name": "mx",
+       "x": 140,
+       "y": 380,
+       "params": {
+        "inputs": 2
+       }
+      },
+      {
+       "id": "lg",
+       "kind": "Subsystem",
+       "name": "logger",
+       "x": 1000,
+       "y": 440,
+       "params": {},
+       "diagram": {
+        "blocks": [
+         {
+          "id": "t",
+          "kind": "TriggerPort",
+          "name": "Trigger",
+          "x": 280,
+          "y": 20,
+          "params": {
+           "trigger": "function-call"
+          }
+         },
+         {
+          "id": "u",
+          "kind": "In",
+          "name": "u",
+          "x": 80,
+          "y": 260,
+          "params": {
+           "port": 1,
+           "type": "u16",
+           "dims": 2
+          }
+         },
+         {
+          "id": "a",
+          "kind": "Add",
+          "name": "n",
+          "x": 280,
+          "y": 150,
+          "params": {
+           "signs": "++",
+           "type": "u16",
+           "rounding": "floor",
+           "overflow": "saturate"
+          }
+         },
+         {
+          "id": "d",
+          "kind": "Delay",
+          "name": "nd",
+          "x": 80,
+          "y": 140,
+          "params": {
+           "type": "u16",
+           "init": "0"
+          }
+         },
+         {
+          "id": "o",
+          "kind": "Out",
+          "name": "cnt",
+          "x": 480,
+          "y": 150,
+          "params": {
+           "port": 1,
+           "type": "inherit",
+           "dims": -1,
+           "disabled": "held",
+           "init": "0"
+          }
+         }
+        ],
+        "links": [
+         {
+          "id": "a",
+          "src": {
+           "b": "d",
+           "p": 0
+          },
+          "dst": {
+           "b": "a",
+           "p": 0
+          },
+          "points": [
+           [
+            260,
+            160
+           ],
+           [
+            260,
+            170
+           ]
+          ]
+         },
+         {
+          "id": "b",
+          "src": {
+           "b": "u",
+           "p": 0
+          },
+          "dst": {
+           "b": "a",
+           "p": 1
+          },
+          "points": [
+           [
+            260,
+            280
+           ],
+           [
+            260,
+            190
+           ]
+          ]
+         },
+         {
+          "id": "c",
+          "src": {
+           "b": "a",
+           "p": 0
+          },
+          "dst": {
+           "b": "d",
+           "p": 0
+          },
+          "from": [
+           380,
+           180
+          ],
+          "points": [
+           [
+            380,
+            110
+           ],
+           [
+            60,
+            110
+           ],
+           [
+            60,
+            160
+           ]
+          ]
+         },
+         {
+          "id": "d",
+          "src": {
+           "b": "a",
+           "p": 0
+          },
+          "dst": {
+           "b": "o",
+           "p": 0
+          },
+          "points": [
+           [
+            460,
+            180
+           ],
+           [
+            460,
+            170
+           ]
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "g1",
+       "kind": "Add",
+       "name": "r1",
+       "x": 280,
+       "y": -320,
+       "params": {
+        "signs": "++",
+        "type": "u16",
+        "rounding": "floor",
+        "overflow": "saturate"
+       }
+      },
+      {
+       "id": "g2",
+       "kind": "Add",
+       "name": "r2",
+       "x": 280,
+       "y": -240,
+       "params": {
+        "signs": "+-",
+        "type": "u16",
+        "rounding": "floor",
+        "overflow": "saturate"
+       }
+      },
+      {
+       "id": "k1",
+       "kind": "Constant",
+       "name": "k7",
+       "x": 150,
+       "y": -300,
+       "params": {
+        "value": "7",
+        "type": "u16"
+       }
+      },
+      {
+       "id": "vm",
+       "kind": "Mux",
+       "name": "vm",
+       "x": 420,
+       "y": -100,
+       "params": {
+        "inputs": 2
+       }
+      },
+      {
+       "id": "g3",
+       "kind": "Add",
+       "name": "vv",
+       "x": 480,
+       "y": -110,
+       "params": {
+        "signs": "++",
+        "type": "u16",
+        "rounding": "floor",
+        "overflow": "saturate"
+       }
+      },
+      {
+       "id": "kk",
+       "kind": "Subsystem",
+       "name": "kicks",
+       "x": 620,
+       "y": 340,
+       "params": {},
+       "diagram": {
+        "blocks": [
+         {
+          "id": "t",
+          "kind": "TriggerPort",
+          "name": "Trigger",
+          "x": 280,
+          "y": 20,
+          "params": {
+           "trigger": "either"
+          }
+         },
+         {
+          "id": "k",
+          "kind": "Constant",
+          "name": "one",
+          "x": 80,
+          "y": 260,
+          "params": {
+           "value": "1",
+           "type": "u16"
+          }
+         },
+         {
+          "id": "a",
+          "kind": "Add",
+          "name": "n",
+          "x": 280,
+          "y": 150,
+          "params": {
+           "signs": "++",
+           "type": "u16",
+           "rounding": "floor",
+           "overflow": "saturate"
+          }
+         },
+         {
+          "id": "d",
+          "kind": "Delay",
+          "name": "nd",
+          "x": 80,
+          "y": 140,
+          "params": {
+           "type": "u16",
+           "init": "0"
+          }
+         },
+         {
+          "id": "o",
+          "kind": "Out",
+          "name": "cnt",
+          "x": 480,
+          "y": 150,
+          "params": {
+           "port": 1,
+           "type": "inherit",
+           "dims": -1,
+           "disabled": "held",
+           "init": "0"
+          }
+         }
+        ],
+        "links": [
+         {
+          "id": "a",
+          "src": {
+           "b": "d",
+           "p": 0
+          },
+          "dst": {
+           "b": "a",
+           "p": 0
+          },
+          "points": [
+           [
+            260,
+            160
+           ],
+           [
+            260,
+            170
+           ]
+          ]
+         },
+         {
+          "id": "b",
+          "src": {
+           "b": "k",
+           "p": 0
+          },
+          "dst": {
+           "b": "a",
+           "p": 1
+          },
+          "points": [
+           [
+            260,
+            280
+           ],
+           [
+            260,
+            190
+           ]
+          ]
+         },
+         {
+          "id": "c",
+          "src": {
+           "b": "a",
+           "p": 0
+          },
+          "dst": {
+           "b": "d",
+           "p": 0
+          },
+          "from": [
+           380,
+           180
+          ],
+          "points": [
+           [
+            380,
+            110
+           ],
+           [
+            60,
+            110
+           ],
+           [
+            60,
+            160
+           ]
+          ]
+         },
+         {
+          "id": "d",
+          "src": {
+           "b": "a",
+           "p": 0
+          },
+          "dst": {
+           "b": "o",
+           "p": 0
+          },
+          "points": [
+           [
+            460,
+            180
+           ],
+           [
+            460,
+            170
+           ]
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "omode",
+       "kind": "Out",
+       "name": "mode",
+       "x": 560,
+       "y": -10,
+       "params": {
+        "port": 1,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "oduty",
+       "kind": "Out",
+       "name": "duty",
+       "x": 560,
+       "y": 60,
+       "params": {
+        "port": 2,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ocnt",
+       "kind": "Out",
+       "name": "cnt",
+       "x": 560,
+       "y": 130,
+       "params": {
+        "port": 3,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ofl",
+       "kind": "Out",
+       "name": "fl",
+       "x": 560,
+       "y": 200,
+       "params": {
+        "port": 4,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "okick",
+       "kind": "Out",
+       "name": "kick",
+       "x": 560,
+       "y": 270,
+       "params": {
+        "port": 5,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ologs",
+       "kind": "Out",
+       "name": "logs",
+       "x": 1230,
+       "y": 450,
+       "params": {
+        "port": 6,
+        "type": "inherit",
+        "dims": 2
+       }
+      },
+      {
+       "id": "or1",
+       "kind": "Out",
+       "name": "r1",
+       "x": 900,
+       "y": -360,
+       "params": {
+        "port": 7,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "okicks",
+       "kind": "Out",
+       "name": "kicks",
+       "x": 860,
+       "y": 350,
+       "params": {
+        "port": 8,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "oya",
+       "kind": "Out",
+       "name": "ya",
+       "x": 1650,
+       "y": 600,
+       "params": {
+        "port": 9,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "omx",
+       "kind": "Out",
+       "name": "mx",
+       "x": 900,
+       "y": -500,
+       "params": {
+        "port": 10,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "ocl",
+       "kind": "Out",
+       "name": "cl",
+       "x": 900,
+       "y": -430,
+       "params": {
+        "port": 11,
+        "type": "inherit",
+        "dims": 1
+       }
+      },
+      {
+       "id": "k2",
+       "kind": "Constant",
+       "name": "k3",
+       "x": 150,
+       "y": -230,
+       "params": {
+        "value": "3",
+        "type": "u16"
+       }
+      },
+      {
+       "id": "q0",
+       "kind": "Constant",
+       "name": "q0",
+       "x": 560,
+       "y": -460,
+       "params": {
+        "value": "4000",
+        "type": "u16"
+       }
+      }
+     ],
+     "links": [
+      {
+       "id": "v3",
+       "src": {
+        "b": "irpm",
+        "p": 0
+       },
+       "dst": {
+        "b": "g2",
+        "p": 0
+       },
+       "from": [
+        260,
+        -130
+       ],
+       "points": [
+        [
+         260,
+         -220
+        ]
+       ]
+      },
+      {
+       "id": "locl",
+       "src": {
+        "b": "flw",
+        "p": 1
+       },
+       "dst": {
+        "b": "ocl",
+        "p": 0
+       },
+       "points": [
+        [
+         880,
+         -400
+        ],
+        [
+         880,
+         -410
+        ]
+       ]
+      },
+      {
+       "id": "v4",
+       "src": {
+        "b": "k2",
+        "p": 0
+       },
+       "dst": {
+        "b": "g2",
+        "p": 1
+       },
+       "points": [
+        [
+         270,
+         -210
+        ],
+        [
+         270,
+         -200
+        ]
+       ]
+      },
+      {
+       "id": "lomx",
+       "src": {
+        "b": "flw",
+        "p": 0
+       },
+       "dst": {
+        "b": "omx",
+        "p": 0
+       },
+       "points": [
+        [
+         870,
+         -420
+        ],
+        [
+         870,
+         -480
+        ]
+       ]
+      },
+      {
+       "id": "loya",
+       "src": {
+        "b": "aux",
+        "p": 0
+       },
+       "dst": {
+        "b": "oya",
+        "p": 0
+       },
+       "points": [
+        [
+         1630,
+         610
+        ],
+        [
+         1630,
+         620
+        ]
+       ]
+      },
+      {
+       "id": "v8",
+       "src": {
+        "b": "vm",
+        "p": 0
+       },
+       "dst": {
+        "b": "g3",
+        "p": 1
+       },
+       "from": [
+        460,
+        -70
+       ],
+       "points": []
+      },
+      {
+       "id": "m1",
+       "src": {
+        "b": "ic1",
+        "p": 0
+       },
+       "dst": {
+        "b": "mx",
+        "p": 1
+       },
+       "points": [
+        [
+         120,
+         440
+        ],
+        [
+         120,
+         420
+        ]
+       ]
+      },
+      {
+       "id": "m2",
+       "src": {
+        "b": "mx",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 5
+       },
+       "points": [
+        [
+         280,
+         410
+        ],
+        [
+         280,
+         140
+        ]
+       ]
+      },
+      {
+       "id": "v1",
+       "src": {
+        "b": "irpm",
+        "p": 0
+       },
+       "dst": {
+        "b": "g1",
+        "p": 0
+       },
+       "from": [
+        260,
+        -130
+       ],
+       "points": [
+        [
+         260,
+         -300
+        ]
+       ]
+      },
+      {
+       "id": "l0",
+       "src": {
+        "b": "irpm",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 0
+       },
+       "points": [
+        [
+         280,
+         -130
+        ],
+        [
+         280,
+         20
+        ]
+       ]
+      },
+      {
+       "id": "m0",
+       "src": {
+        "b": "ic0",
+        "p": 0
+       },
+       "dst": {
+        "b": "mx",
+        "p": 0
+       },
+       "points": [
+        [
+         120,
+         370
+        ],
+        [
+         120,
+         400
+        ]
+       ]
+      },
+      {
+       "id": "lor1",
+       "src": {
+        "b": "g1",
+        "p": 0
+       },
+       "dst": {
+        "b": "or1",
+        "p": 0
+       },
+       "from": [
+        880,
+        -290
+       ],
+       "points": [
+        [
+         880,
+         -340
+        ]
+       ]
+      },
+      {
+       "id": "l2",
+       "src": {
+        "b": "itemp",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 2
+       },
+       "points": [
+        [
+         250,
+         150
+        ],
+        [
+         250,
+         70
+        ]
+       ]
+      },
+      {
+       "id": "l3",
+       "src": {
+        "b": "imap",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 3
+       },
+       "points": [
+        [
+         260,
+         220
+        ],
+        [
+         260,
+         90
+        ]
+       ]
+      },
+      {
+       "id": "locnt",
+       "src": {
+        "b": "ctl",
+        "p": 2
+       },
+       "dst": {
+        "b": "ocnt",
+        "p": 0
+       },
+       "points": [
+        [
+         540,
+         60
+        ],
+        [
+         540,
+         150
+        ]
+       ]
+      },
+      {
+       "id": "lokick",
+       "src": {
+        "b": "ctl",
+        "p": 4
+       },
+       "dst": {
+        "b": "okick",
+        "p": 0
+       },
+       "from": [
+        510,
+        290
+       ],
+       "points": []
+      },
+      {
+       "id": "v6",
+       "src": {
+        "b": "g2",
+        "p": 0
+       },
+       "dst": {
+        "b": "vm",
+        "p": 1
+       },
+       "points": [
+        [
+         380,
+         -210
+        ],
+        [
+         380,
+         -60
+        ]
+       ]
+      },
+      {
+       "id": "l1",
+       "src": {
+        "b": "itps",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 1
+       },
+       "points": [
+        [
+         230,
+         80
+        ],
+        [
+         230,
+         50
+        ]
+       ]
+      },
+      {
+       "id": "lofl",
+       "src": {
+        "b": "ctl",
+        "p": 3
+       },
+       "dst": {
+        "b": "ofl",
+        "p": 0
+       },
+       "points": [
+        [
+         530,
+         80
+        ],
+        [
+         530,
+         220
+        ]
+       ]
+      },
+      {
+       "id": "e4",
+       "src": {
+        "b": "g1",
+        "p": 0
+       },
+       "dst": {
+        "b": "aux",
+        "p": 0
+       },
+       "points": [
+        [
+         1400,
+         -290
+        ],
+        [
+         1400,
+         600
+        ]
+       ]
+      },
+      {
+       "id": "e2",
+       "src": {
+        "b": "ctl",
+        "p": 5
+       },
+       "dst": {
+        "b": "lg",
+        "p": 1
+       },
+       "points": [
+        [
+         490,
+         120
+        ],
+        [
+         490,
+         560
+        ]
+       ]
+      },
+      {
+       "id": "lomode",
+       "src": {
+        "b": "ctl",
+        "p": 0
+       },
+       "dst": {
+        "b": "omode",
+        "p": 0
+       },
+       "points": [
+        [
+         540,
+         20
+        ],
+        [
+         540,
+         10
+        ]
+       ]
+      },
+      {
+       "id": "v2",
+       "src": {
+        "b": "k1",
+        "p": 0
+       },
+       "dst": {
+        "b": "g1",
+        "p": 1
+       },
+       "points": []
+      },
+      {
+       "id": "f2",
+       "src": {
+        "b": "g1",
+        "p": 0
+       },
+       "dst": {
+        "b": "flw",
+        "p": 1
+       },
+       "from": [
+        680,
+        -290
+       ],
+       "points": [
+        [
+         680,
+         -400
+        ]
+       ]
+      },
+      {
+       "id": "v9",
+       "src": {
+        "b": "g3",
+        "p": 0
+       },
+       "dst": {
+        "b": "lg",
+        "p": 0
+       },
+       "points": [
+        [
+         980,
+         -80
+        ],
+        [
+         980,
+         480
+        ]
+       ]
+      },
+      {
+       "id": "l4",
+       "src": {
+        "b": "ikey",
+        "p": 0
+       },
+       "dst": {
+        "b": "ctl",
+        "p": 4
+       },
+       "points": [
+        [
+         270,
+         290
+        ],
+        [
+         270,
+         110
+        ]
+       ]
+      },
+      {
+       "id": "v5",
+       "src": {
+        "b": "g1",
+        "p": 0
+       },
+       "dst": {
+        "b": "vm",
+        "p": 0
+       },
+       "from": [
+        400,
+        -290
+       ],
+       "points": [
+        [
+         400,
+         -80
+        ]
+       ]
+      },
+      {
+       "id": "v7",
+       "src": {
+        "b": "vm",
+        "p": 0
+       },
+       "dst": {
+        "b": "g3",
+        "p": 0
+       },
+       "points": [
+        [
+         460,
+         -70
+        ],
+        [
+         460,
+         -90
+        ]
+       ]
+      },
+      {
+       "id": "f1",
+       "src": {
+        "b": "q0",
+        "p": 0
+       },
+       "dst": {
+        "b": "flw",
+        "p": 0
+       },
+       "points": [
+        [
+         680,
+         -440
+        ],
+        [
+         680,
+         -420
+        ]
+       ]
+      },
+      {
+       "id": "loduty",
+       "src": {
+        "b": "ctl",
+        "p": 1
+       },
+       "dst": {
+        "b": "oduty",
+        "p": 0
+       },
+       "points": [
+        [
+         540,
+         40
+        ],
+        [
+         540,
+         80
+        ]
+       ]
+      },
+      {
+       "id": "e1",
+       "src": {
+        "b": "ctl",
+        "p": 4
+       },
+       "dst": {
+        "b": "kk",
+        "p": 0
+       },
+       "points": [
+        [
+         510,
+         100
+        ],
+        [
+         510,
+         380
+        ]
+       ]
+      },
+      {
+       "id": "e3",
+       "src": {
+        "b": "ctl",
+        "p": 6
+       },
+       "dst": {
+        "b": "aux",
+        "p": 1
+       },
+       "points": [
+        [
+         480,
+         140
+        ],
+        [
+         480,
+         620
+        ]
+       ]
+      },
+      {
+       "id": "lokicks",
+       "src": {
+        "b": "kk",
+        "p": 0
+       },
+       "dst": {
+        "b": "okicks",
+        "p": 0
+       },
+       "points": [
+        [
+         840,
+         380
+        ],
+        [
+         840,
+         370
+        ]
+       ]
+      },
+      {
+       "id": "lologs",
+       "src": {
+        "b": "lg",
+        "p": 0
+       },
+       "dst": {
+        "b": "ologs",
+        "p": 0
+       },
+       "points": [
+        [
+         1210,
+         480
+        ],
+        [
+         1210,
+         470
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "rin1",
+    "kind": "In",
+    "name": "rpm",
+    "x": 150,
+    "y": 20,
+    "params": {
+     "port": 1,
+     "type": "u16",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin3",
+    "kind": "In",
+    "name": "tps",
+    "x": 150,
+    "y": 100,
+    "params": {
+     "port": 2,
+     "type": "fix(u16, 0.1)",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin5",
+    "kind": "In",
+    "name": "temp",
+    "x": 150,
+    "y": 180,
+    "params": {
+     "port": 3,
+     "type": "fix(s16, 1/4)",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin7",
+    "kind": "In",
+    "name": "map",
+    "x": 150,
+    "y": 260,
+    "params": {
+     "port": 4,
+     "type": "f32",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin9",
+    "kind": "In",
+    "name": "key",
+    "x": 150,
+    "y": 340,
+    "params": {
+     "port": 5,
+     "type": "bool",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin11",
+    "kind": "In",
+    "name": "c0",
+    "x": 150,
+    "y": 420,
+    "params": {
+     "port": 6,
+     "type": "s8",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rin13",
+    "kind": "In",
+    "name": "c1",
+    "x": 150,
+    "y": 500,
+    "params": {
+     "port": 7,
+     "type": "s8",
+     "dims": 1
+    }
+   },
+   {
+    "id": "rout15",
+    "kind": "Out",
+    "name": "mode",
+    "x": 690,
+    "y": 20,
+    "params": {
+     "port": 1,
+     "type": "u8",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout17",
+    "kind": "Out",
+    "name": "duty",
+    "x": 690,
+    "y": 100,
+    "params": {
+     "port": 2,
+     "type": "fix(u16, 0.01)",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout19",
+    "kind": "Out",
+    "name": "cnt",
+    "x": 690,
+    "y": 180,
+    "params": {
+     "port": 3,
+     "type": "u16",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout21",
+    "kind": "Out",
+    "name": "fl",
+    "x": 690,
+    "y": 260,
+    "params": {
+     "port": 4,
+     "type": "f32",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout23",
+    "kind": "Out",
+    "name": "kick",
+    "x": 690,
+    "y": 340,
+    "params": {
+     "port": 5,
+     "type": "bool",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout25",
+    "kind": "Out",
+    "name": "logs",
+    "x": 690,
+    "y": 420,
+    "params": {
+     "port": 6,
+     "type": "u16",
+     "dims": 2,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout27",
+    "kind": "Out",
+    "name": "r1",
+    "x": 690,
+    "y": 500,
+    "params": {
+     "port": 7,
+     "type": "u16",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout29",
+    "kind": "Out",
+    "name": "kicks",
+    "x": 690,
+    "y": 580,
+    "params": {
+     "port": 8,
+     "type": "u16",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout31",
+    "kind": "Out",
+    "name": "ya",
+    "x": 690,
+    "y": 660,
+    "params": {
+     "port": 9,
+     "type": "u16",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout33",
+    "kind": "Out",
+    "name": "mx",
+    "x": 690,
+    "y": 740,
+    "params": {
+     "port": 10,
+     "type": "u16",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   },
+   {
+    "id": "rout35",
+    "kind": "Out",
+    "name": "cl",
+    "x": 690,
+    "y": 820,
+    "params": {
+     "port": 11,
+     "type": "u8",
+     "dims": 1,
+     "disabled": "held",
+     "init": "0"
+    }
+   }
+  ],
+  "links": [
+   {
+    "id": "rl2",
+    "src": {
+     "b": "rin1",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl4",
+    "src": {
+     "b": "rin3",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 1
+    },
+    "points": []
+   },
+   {
+    "id": "rl6",
+    "src": {
+     "b": "rin5",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 2
+    },
+    "points": []
+   },
+   {
+    "id": "rl8",
+    "src": {
+     "b": "rin7",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 3
+    },
+    "points": []
+   },
+   {
+    "id": "rl10",
+    "src": {
+     "b": "rin9",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 4
+    },
+    "points": []
+   },
+   {
+    "id": "rl12",
+    "src": {
+     "b": "rin11",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 5
+    },
+    "points": []
+   },
+   {
+    "id": "rl14",
+    "src": {
+     "b": "rin13",
+     "p": 0
+    },
+    "dst": {
+     "b": "f",
+     "p": 6
+    },
+    "points": []
+   },
+   {
+    "id": "rl16",
+    "src": {
+     "b": "f",
+     "p": 0
+    },
+    "dst": {
+     "b": "rout15",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl18",
+    "src": {
+     "b": "f",
+     "p": 1
+    },
+    "dst": {
+     "b": "rout17",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl20",
+    "src": {
+     "b": "f",
+     "p": 2
+    },
+    "dst": {
+     "b": "rout19",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl22",
+    "src": {
+     "b": "f",
+     "p": 3
+    },
+    "dst": {
+     "b": "rout21",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl24",
+    "src": {
+     "b": "f",
+     "p": 4
+    },
+    "dst": {
+     "b": "rout23",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl26",
+    "src": {
+     "b": "f",
+     "p": 5
+    },
+    "dst": {
+     "b": "rout25",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl28",
+    "src": {
+     "b": "f",
+     "p": 6
+    },
+    "dst": {
+     "b": "rout27",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl30",
+    "src": {
+     "b": "f",
+     "p": 7
+    },
+    "dst": {
+     "b": "rout29",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl32",
+    "src": {
+     "b": "f",
+     "p": 8
+    },
+    "dst": {
+     "b": "rout31",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl34",
+    "src": {
+     "b": "f",
+     "p": 9
+    },
+    "dst": {
+     "b": "rout33",
+     "p": 0
+    },
+    "points": []
+   },
+   {
+    "id": "rl36",
+    "src": {
+     "b": "f",
+     "p": 10
+    },
+    "dst": {
+     "b": "rout35",
+     "p": 0
+    },
+    "points": []
+   }
+  ]
+ },
+ "calibrations": [
+  {
+   "id": "c1",
+   "name": "RPM_HI",
+   "kind": "scalar",
+   "type": "u16",
+   "unit": "rpm",
+   "desc": "high speed",
+   "value": 3000
+  }
+ ],
+ "variants": []
+}
